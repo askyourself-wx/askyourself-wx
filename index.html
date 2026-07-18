@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>MBTI Полный опросник</title>
+    <style>
+        /* ---------- Глобальные стили ---------- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #1a1a2e;
+            padding: 30px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-wrapper {
+            max-width: 860px;
+            width: 100%;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .subhead {
+            color: #4a4a6a;
+            margin-bottom: 28px;
+            font-size: 15px;
+            border-left: 4px solid #6a4c93;
+            padding-left: 16px;
+            background: #ede7f6;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.5;
+            padding: 10px 16px;
+        }
+
+        /* ---------- Кнопка открыть окно ---------- */
+        .toggle-btn {
+            background: #4a4a6a;
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(74, 74, 106, 0.3);
+            transition: 0.2s;
+            margin-bottom: 28px;
+        }
+
+        .toggle-btn:hover {
+            background: #2d2d4a;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(74, 74, 106, 0.35);
+        }
+
+        /* ---------- Всплывающее окно (heatmap) УВЕЛИЧЕНО в 1.5x ---------- */
+        .floating-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 390px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+            padding: 24px 22px 28px;
+            z-index: 999;
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1),
+                        opacity 0.25s ease;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .floating-panel.hidden {
+            transform: translateX(calc(100% + 40px));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .panel-header h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .close-panel {
+            background: none;
+            border: none;
+            font-size: 28px;
+            line-height: 1;
+            cursor: pointer;
+            color: #6a6a8a;
+            padding: 0 4px;
+            transition: 0.15s;
+        }
+
+        .close-panel:hover {
+            color: #1a1a2e;
+            transform: scale(1.1);
+        }
+
+        /* Сетка 4x4 для 16 типов */
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .heatmap-item {
+            aspect-ratio: 1 / 1;
+            background-color: #ffffff;
+            border: 2.5px solid #d0d0e0;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            color: #1a1a2e;
+            transition: background-color 0.3s ease, border-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            padding: 4px;
+            text-align: center;
+            line-height: 1.2;
+            cursor: default;
+            position: relative;
+        }
+
+        .heatmap-item span {
+            display: block;
+            font-weight: 400;
+            font-size: 9px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        /* Цветовые группы */
+        .heatmap-item.analyst { border-color: #7c3aed; }
+        .heatmap-item.diplomat { border-color: #10b981; }
+        .heatmap-item.sentinel { border-color: #3b82f6; }
+        .heatmap-item.explorer { border-color: #f59e0b; }
+
+        /* ---------- TOOLTIP (всплывающая подсказка) ---------- */
+        .heatmap-tooltip {
+            position: fixed;
+            width: 280px;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 16px 18px 18px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            border: 1px solid rgba(0,0,0,0.08);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+            transform: translateY(4px);
+            z-index: 10000;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #1a1a2e;
+        }
+
+        .heatmap-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .heatmap-tooltip .tt-title {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 2px;
+        }
+
+        .heatmap-tooltip .tt-role {
+            font-weight: 500;
+            font-size: 13px;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+
+        .heatmap-tooltip .tt-desc {
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .heatmap-tooltip .tt-strong {
+            font-size: 12px;
+            opacity: 0.85;
+            border-top: 1px solid #eef0f4;
+            padding-top: 6px;
+            margin-top: 4px;
+        }
+
+        .heatmap-tooltip .tt-strong strong {
+            color: #2d2d4a;
+        }
+
+        .heatmap-tooltip .tt-weak {
+            font-size: 12px;
+            opacity: 0.85;
+            border-top: 1px solid #eef0f4;
+            padding-top: 6px;
+            margin-top: 4px;
+        }
+
+        .heatmap-tooltip .tt-weak strong {
+            color: #b91c1c;
+        }
+
+        .heatmap-tooltip .tt-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 30px;
+            margin-top: 6px;
+            color: #fff;
+        }
+
+        .heatmap-tooltip .tt-tag.analyst { background: #7c3aed; }
+        .heatmap-tooltip .tt-tag.diplomat { background: #10b981; }
+        .heatmap-tooltip .tt-tag.sentinel { background: #3b82f6; }
+        .heatmap-tooltip .tt-tag.explorer { background: #f59e0b; }
+
+        /* ---------- Вопросы ---------- */
+        .question-block {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 20px 24px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e8ecf2;
+            transition: 0.15s;
+        }
+
+        .question-block:hover {
+            border-color: #c5cae0;
+        }
+
+        .q-text {
+            font-weight: 500;
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: #1a1a2e;
+        }
+
+        .q-options {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .q-options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px 12px 4px 4px;
+            border-radius: 40px;
+            transition: 0.1s;
+        }
+
+        .q-options label:hover {
+            background: #f0f2f8;
+        }
+
+        .q-options input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #4a4a6a;
+            cursor: pointer;
+        }
+
+        /* ---------- Результат ---------- */
+        .result-area {
+            margin-top: 30px;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 24px 28px;
+            border: 1px solid #d5dae6;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-area h2 {
+            font-size: 20px;
+            margin-bottom: 6px;
+            color: #1a1a2e;
+        }
+
+        .result-type {
+            font-size: 36px;
+            font-weight: 700;
+            color: #2d2d4a;
+            letter-spacing: 1px;
+        }
+
+        .result-role {
+            font-size: 18px;
+            font-weight: 500;
+            color: #4a4a6a;
+            margin-bottom: 8px;
+        }
+
+        .result-desc {
+            margin-top: 10px;
+            font-size: 15px;
+            color: #1a1a2e;
+            background: #f4f6fc;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border-left: 5px solid #4a4a6a;
+        }
+
+        .result-desc strong {
+            color: #2d2d4a;
+        }
+
+        .reset-btn {
+            margin-top: 18px;
+            background: #e8ecf2;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #1a1a2e;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 14px;
+        }
+
+        .reset-btn:hover {
+            background: #d0d6e4;
+        }
+
+        /* ---------- Адаптив ---------- */
+        @media (max-width: 860px) {
+            .floating-panel {
+                width: 320px;
+                right: 12px;
+                padding: 18px 16px 22px;
+            }
+            .heatmap-item {
+                font-size: 11px;
+            }
+            .heatmap-tooltip {
+                width: 240px;
+                font-size: 12px;
+                padding: 14px 14px 16px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .floating-panel {
+                width: 280px;
+                right: 8px;
+                top: 12px;
+                padding: 14px 12px 18px;
+            }
+            .heatmap-item {
+                font-size: 10px;
+                border-width: 2px;
+            }
+            .panel-header h3 {
+                font-size: 17px;
+            }
+            body {
+                padding: 16px 10px;
+            }
+            .question-block {
+                padding: 14px 16px;
+            }
+            .heatmap-tooltip {
+                width: 200px;
+                font-size: 11px;
+                padding: 10px 12px 12px;
+            }
+            .heatmap-tooltip .tt-title {
+                font-size: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .floating-panel {
+                width: 220px;
+                right: 6px;
+                top: 8px;
+                padding: 10px 8px 14px;
+            }
+            .heatmap-grid {
+                gap: 6px;
+            }
+            .heatmap-item {
+                font-size: 8px;
+                border-width: 1.5px;
+            }
+            .heatmap-item span {
+                font-size: 7px;
+            }
+            .heatmap-tooltip {
+                width: 170px;
+                font-size: 10px;
+                padding: 8px 10px 10px;
+                border-radius: 12px;
+            }
+            .heatmap-tooltip .tt-title {
+                font-size: 13px;
+            }
+            .heatmap-tooltip .tt-role {
+                font-size: 10px;
+            }
+            .heatmap-tooltip .tt-strong,
+            .heatmap-tooltip .tt-weak {
+                font-size: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+    <h1>🧠 MBTI · Полный опросник</h1>
+    <div class="subhead">
+        40 вопросов для определения вашего типа личности по системе MBTI.<br/>
+        Справа — тепловая карта: 16 типов, сгруппированных по 4 ролям.
+    </div>
+
+    <button class="toggle-btn" id="togglePanelBtn">📊 Показать / скрыть тепловую карту</button>
+
+    <!-- Контейнер для вопросов -->
+    <div id="questionsContainer"></div>
+
+    <!-- Блок результата -->
+    <div class="result-area" id="resultArea">
+        <h2>📌 Ваш тип</h2>
+        <div class="result-type" id="resultType">—</div>
+        <div class="result-role" id="resultRole"></div>
+        <div class="result-desc" id="resultDesc">
+            Пройдите все вопросы, чтобы увидеть результат.
+        </div>
+        <button class="reset-btn" id="resetBtn">🔄 Сбросить ответы</button>
+    </div>
+</div>
+
+<!-- ======= ВСПЛЫВАЮЩЕЕ ОКНО (HEATMAP) ======= -->
+<div class="floating-panel" id="heatmapPanel">
+    <div class="panel-header">
+        <h3>🔥 Тепловая карта</h3>
+        <button class="close-panel" id="closePanelBtn">✕</button>
+    </div>
+    <div class="heatmap-grid" id="heatmapGrid">
+        <!-- Будет заполнено скриптом -->
+    </div>
+</div>
+
+<!-- ======= TOOLTIP ======= -->
+<div class="heatmap-tooltip" id="tooltip">
+    <div class="tt-title" id="ttTitle">INTJ</div>
+    <div class="tt-role" id="ttRole">Архитектор</div>
+    <div class="tt-desc" id="ttDesc">Стратег. Строит долгосрочные планы, ценит компетентность и эффективность.</div>
+    <div class="tt-strong" id="ttStrong"><strong>Сильные стороны:</strong> стратегическое мышление, независимость, целеустремлённость</div>
+    <div class="tt-weak" id="ttWeak"><strong>Слабые стороны:</strong> высокомерие, игнорирование эмоций, перфекционизм</div>
+    <span class="tt-tag analyst" id="ttTag">Аналитик</span>
+</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ----- ВОПРОСЫ (40) -----
+        const questions = [
+            { text: 'После активного дня я чувствую потребность побыть в одиночестве.', block: 'IE' },
+            { text: 'Я предпочитаю работать в команде, а не в одиночку.', block: 'IE' },
+            { text: 'На вечеринках я часто держусь в стороне и наблюдаю.', block: 'IE' },
+            { text: 'Мне нравится быть в центре внимания.', block: 'IE' },
+            { text: 'Я лучше всего думаю, когда меня никто не отвлекает.', block: 'IE' },
+            { text: 'Я заряжаюсь энергией от общения с большим количеством людей.', block: 'IE' },
+            { text: 'Я предпочитаю глубокие разговоры с одним человеком, а не шумные тусовки.', block: 'IE' },
+            { text: 'Мне легко заводить новые знакомства.', block: 'IE' },
+
+            { text: 'Я больше думаю о будущем, чем о прошлом.', block: 'NS' },
+            { text: 'Я обращаю внимание на детали и факты.', block: 'NS' },
+            { text: 'Мне нравится размышлять о теориях и абстрактных идеях.', block: 'NS' },
+            { text: 'Я доверяю своему опыту и практическим знаниям.', block: 'NS' },
+            { text: 'Я часто замечаю скрытые закономерности и тренды.', block: 'NS' },
+            { text: 'Мне важно, чтобы информация была точной и проверенной.', block: 'NS' },
+            { text: 'Меня вдохновляют идеи и концепции.', block: 'NS' },
+            { text: 'Я предпочитаю работать с конкретными, осязаемыми вещами.', block: 'NS' },
+
+            { text: 'Принимая решение, я опираюсь на логику и факты.', block: 'TF' },
+            { text: 'Я часто принимаю решения сердцем, ориентируясь на чувства.', block: 'TF' },
+            { text: 'Меня раздражает нелогичность в рассуждениях.', block: 'TF' },
+            { text: 'Мне важно, чтобы мои решения учитывали чувства других.', block: 'TF' },
+            { text: 'Я умею отделять личное от профессионального.', block: 'TF' },
+            { text: 'Я часто сопереживаю людям и понимаю их эмоции.', block: 'TF' },
+            { text: 'Я ценю объективность и беспристрастность.', block: 'TF' },
+            { text: 'Для меня важна гармония в отношениях.', block: 'TF' },
+
+            { text: 'Я люблю планировать свой день заранее.', block: 'JP' },
+            { text: 'Я предпочитаю действовать спонтанно, без чёткого плана.', block: 'JP' },
+            { text: 'Мне комфортно, когда всё структурировано и организовано.', block: 'JP' },
+            { text: 'Я легко адаптируюсь к изменениям и люблю импровизировать.', block: 'JP' },
+            { text: 'Я всегда довожу дела до конца.', block: 'JP' },
+            { text: 'Я часто начинаю много проектов, но не всегда заканчиваю.', block: 'JP' },
+            { text: 'Я предпочитаю определённость и ясность.', block: 'JP' },
+            { text: 'Мне нравится исследовать новые возможности без жёстких рамок.', block: 'JP' },
+
+            { text: 'Я люблю разрабатывать долгосрочные стратегии и планы.', block: 'SPEC' },
+            { text: 'Мне интересно изучать теории ради самого процесса познания.', block: 'SPEC' },
+            { text: 'Я люблю руководить и организовывать других людей.', block: 'SPEC' },
+            { text: 'Мне нравится генерировать новые идеи и концепции.', block: 'SPEC' },
+            { text: 'Я забочусь о благополучии других и стараюсь помогать.', block: 'SPEC' },
+            { text: 'Я ценю традиции и стабильность.', block: 'SPEC' },
+            { text: 'Я ищу приключения и новый опыт.', block: 'SPEC' },
+            { text: 'Я люблю создавать уют и порядок вокруг себя.', block: 'SPEC' }
+        ];
+
+        // ----- СОСТОЯНИЕ -----
+        const answers = new Array(questions.length).fill(null);
+
+        // Ссылки на DOM
+        const container = document.getElementById('questionsContainer');
+        const resultTypeEl = document.getElementById('resultType');
+        const resultRoleEl = document.getElementById('resultRole');
+        const resultDescEl = document.getElementById('resultDesc');
+        const heatmapGrid = document.getElementById('heatmapGrid');
+
+        // Панель
+        const panel = document.getElementById('heatmapPanel');
+        const toggleBtn = document.getElementById('togglePanelBtn');
+        const closePanelBtn = document.getElementById('closePanelBtn');
+
+        // Tooltip
+        const tooltip = document.getElementById('tooltip');
+        const ttTitle = document.getElementById('ttTitle');
+        const ttRole = document.getElementById('ttRole');
+        const ttDesc = document.getElementById('ttDesc');
+        const ttStrong = document.getElementById('ttStrong');
+        const ttWeak = document.getElementById('ttWeak');
+        const ttTag = document.getElementById('ttTag');
+
+        // ----- 16 ТИПОВ MBTI с ролями и описаниями (из вашего предыдущего ответа) -----
+        const typeData = {
+            // Аналитики (фиолетовый)
+            'INTJ': { 
+                role: 'Архитектор', 
+                roleClass: 'analyst', 
+                desc: 'Стратег. Строит долгосрочные планы, ценит компетентность и эффективность.',
+                strong: 'стратегическое мышление, независимость, целеустремлённость',
+                weak: 'высокомерие, игнорирование эмоций, перфекционизм'
+            },
+            'INTP': { 
+                role: 'Логик', 
+                roleClass: 'analyst', 
+                desc: 'Учёный. Любит понимать устройство вещей, коллекционирует знания, скептик.',
+                strong: 'аналитический ум, креативность, глубокое понимание теорий',
+                weak: 'прокрастинация, рассеянность, эмоциональная холодность'
+            },
+            'ENTJ': { 
+                role: 'Командир', 
+                roleClass: 'analyst', 
+                desc: 'Командир. Прирождённый лидер, реализует идеи, искореняет неэффективность.',
+                strong: 'харизма, организаторские способности, стратегическое видение',
+                weak: 'диктаторство, нетерпимость, переутомление'
+            },
+            'ENTP': { 
+                role: 'Полемист', 
+                roleClass: 'analyst', 
+                desc: 'Изобретатель. Генератор идей, обожает интеллектуальные батлы и новизну.',
+                strong: 'изобретательность, быстрая адаптация, остроумие',
+                weak: 'спор ради спора, несерьёзность, неумение доводить до конца'
+            },
+            // Дипломаты (зелёный)
+            'INFJ': { 
+                role: 'Заступник', 
+                roleClass: 'diplomat', 
+                desc: 'Адвокат. Видит потенциал в людях, стремится к гармонии и смыслу.',
+                strong: 'проницательность, эмпатия, идеализм',
+                weak: 'сверхчувствительность, выгорание, забывание о себе'
+            },
+            'INFP': { 
+                role: 'Посредник', 
+                roleClass: 'diplomat', 
+                desc: 'Посредник. Живёт по внутренним ценностям, идеалист и творческая личность.',
+                strong: 'креативность, богатое воображение, верность ценностям',
+                weak: 'ранимость, рутинофобия, низкая самооценка'
+            },
+            'ENFJ': { 
+                role: 'Протагонист', 
+                roleClass: 'diplomat', 
+                desc: 'Наставник. Вдохновляет других, харизматичный лидер и учитель.',
+                strong: 'вдохновение, мотивация, умение развивать других',
+                weak: 'манипуляции, потеря себя в чужих ожиданиях'
+            },
+            'ENFP': { 
+                role: 'Активист', 
+                roleClass: 'diplomat', 
+                desc: 'Борец. Энтузиаст, ищет новые возможности, вдохновляет окружающих.',
+                strong: 'энтузиазм, генерация идей, оптимизм',
+                weak: 'хаотичность, зависимость от одобрения, неорганизованность'
+            },
+            // Стражи (синий)
+            'ISTJ': { 
+                role: 'Логист', 
+                roleClass: 'sentinel', 
+                desc: 'Администратор. Ответственный, надёжный, ценит порядок и традиции.',
+                strong: 'ответственность, надёжность, системность',
+                weak: 'негибкость, упёртость, игнорирование чувств'
+            },
+            'ISFJ': { 
+                role: 'Защитник', 
+                roleClass: 'sentinel', 
+                desc: 'Защитник. Заботливый, внимательный к деталям, хранитель традиций.',
+                strong: 'забота, память на детали, эмпатия',
+                weak: 'самопожертвование, боязнь перемен, накопление обид'
+            },
+            'ESTJ': { 
+                role: 'Мененджер', 
+                roleClass: 'sentinel', 
+                desc: 'Управляющий. Организатор, ценит дисциплину и практичность.',
+                strong: 'решительность, дисциплина, управленческие навыки',
+                weak: 'деспотичность, бестактность, жёсткость'
+            },
+            'ESFJ': { 
+                role: 'Консул', 
+                roleClass: 'sentinel', 
+                desc: 'Консул. Заботится о других, создаёт гармонию в коллективе.',
+                strong: 'общительность, забота, организаторские способности',
+                weak: 'навязчивость, зависимость от чужого мнения, сплетни'
+            },
+            // Искатели (жёлтый)
+            'ISTP': { 
+                role: 'Виртуоз', 
+                roleClass: 'explorer', 
+                desc: 'Виртуоз. Любит разбираться в механизмах, практичный и спокойный.',
+                strong: 'мастерство, практичность, хладнокровие',
+                weak: 'импульсивность, избегание обязательств, эмоциональная холодность'
+            },
+            'ISFP': { 
+                role: 'Авантюрист', 
+                roleClass: 'explorer', 
+                desc: 'Художник. Творческий, чувствительный, ценит красоту и гармонию.',
+                strong: 'художественный вкус, чувствительность, креативность',
+                weak: 'ранимость, избегание трудностей, хаотичность'
+            },
+            'ESTP': { 
+                role: 'Предприниматель', 
+                roleClass: 'explorer', 
+                desc: 'Делец. Энергичный, любит риск и приключения, проницательный.',
+                strong: 'смелость, предприимчивость, быстрая реакция',
+                weak: 'провокаторство, грубость, бездумный риск'
+            },
+            'ESFP': { 
+                role: 'Артист', 
+                roleClass: 'explorer', 
+                desc: 'Артист. Жизнерадостный, общительный, любит быть в центре внимания.',
+                strong: 'обаяние, артистизм, жизнерадостность',
+                weak: 'легкомыслие, доверчивость, избегание глубины'
+            }
+        };
+
+        // Список типов для порядка в тепловой карте
+        const typeOrder = [
+            'INTJ', 'INTP', 'ENTJ', 'ENTP',
+            'INFJ', 'INFP', 'ENFJ', 'ENFP',
+            'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
+            'ISTP', 'ISFP', 'ESTP', 'ESFP'
+        ];
+
+        // ----- ОТРИСОВКА ТЕПЛОВОЙ КАРТЫ -----
+        function renderHeatmap() {
+            heatmapGrid.innerHTML = '';
+            typeOrder.forEach(type => {
+                const data = typeData[type];
+                const div = document.createElement('div');
+                div.className = `heatmap-item ${data.roleClass}`;
+                div.id = `hm-${type}`;
+                div.dataset.type = type;
+                div.innerHTML = `${type} <span>${data.role}</span>`;
+                heatmapGrid.appendChild(div);
+            });
+        }
+
+        // ----- ОТРИСОВКА ВОПРОСОВ -----
+        function renderQuestions() {
+            container.innerHTML = '';
+            questions.forEach((q, idx) => {
+                const block = document.createElement('div');
+                block.className = 'question-block';
+
+                const textP = document.createElement('div');
+                textP.className = 'q-text';
+                textP.textContent = `${idx+1}. ${q.text}`;
+
+                const options = document.createElement('div');
+                options.className = 'q-options';
+
+                const yesLabel = document.createElement('label');
+                const yesRadio = document.createElement('input');
+                yesRadio.type = 'radio';
+                yesRadio.name = `q${idx}`;
+                yesRadio.value = 'yes';
+                yesRadio.checked = (answers[idx] === 'yes');
+                yesRadio.addEventListener('change', () => {
+                    answers[idx] = 'yes';
+                    updateHeatmap();
+                    computeResult();
+                });
+                yesLabel.appendChild(yesRadio);
+                yesLabel.appendChild(document.createTextNode(' Да'));
+
+                const noLabel = document.createElement('label');
+                const noRadio = document.createElement('input');
+                noRadio.type = 'radio';
+                noRadio.name = `q${idx}`;
+                noRadio.value = 'no';
+                noRadio.checked = (answers[idx] === 'no');
+                noRadio.addEventListener('change', () => {
+                    answers[idx] = 'no';
+                    updateHeatmap();
+                    computeResult();
+                });
+                noLabel.appendChild(noRadio);
+                noLabel.appendChild(document.createTextNode(' Нет'));
+
+                options.appendChild(yesLabel);
+                options.appendChild(noLabel);
+
+                block.appendChild(textP);
+                block.appendChild(options);
+                container.appendChild(block);
+            });
+        }
+
+        // ----- ПОДСЧЁТ БАЛЛОВ ДЛЯ КАЖДОГО ТИПА -----
+        function computeScores() {
+            let I = 0, E = 0;
+            let N = 0, S = 0;
+            let T = 0, F = 0;
+            let J = 0, P = 0;
+
+            for (let i = 0; i < 8; i++) {
+                if (answers[i] === 'yes') {
+                    if (i === 0 || i === 2 || i === 4 || i === 6) I++;
+                    else E++;
+                }
+            }
+
+            for (let i = 8; i < 16; i++) {
+                if (answers[i] === 'yes') {
+                    if (i === 8 || i === 10 || i === 12 || i === 14) N++;
+                    else S++;
+                }
+            }
+
+            for (let i = 16; i < 24; i++) {
+                if (answers[i] === 'yes') {
+                    if (i === 16 || i === 18 || i === 20 || i === 22) T++;
+                    else F++;
+                }
+            }
+
+            for (let i = 24; i < 32; i++) {
+                if (answers[i] === 'yes') {
+                    if (i === 24 || i === 26 || i === 28 || i === 30) J++;
+                    else P++;
+                }
+            }
+
+            const isI = I >= E ? 'I' : 'E';
+            const isN = N >= S ? 'N' : 'S';
+            const isT = T >= F ? 'T' : 'F';
+            const isJ = J >= P ? 'J' : 'P';
+            const baseType = isI + isN + isT + isJ;
+
+            let specScores = {
+                'INTJ': 0, 'INTP': 0, 'ENTJ': 0, 'ENTP': 0,
+                'INFJ': 0, 'INFP': 0, 'ENFJ': 0, 'ENFP': 0,
+                'ISTJ': 0, 'ISFJ': 0, 'ESTJ': 0, 'ESFJ': 0,
+                'ISTP': 0, 'ISFP': 0, 'ESTP': 0, 'ESFP': 0
+            };
+
+            if (answers[32] === 'yes') { specScores['INTJ']++; specScores['ENTJ']++; }
+            if (answers[33] === 'yes') { specScores['INTP']++; specScores['ENTP']++; }
+            if (answers[34] === 'yes') { specScores['ENTJ']++; specScores['ESTJ']++; }
+            if (answers[35] === 'yes') { specScores['ENTP']++; specScores['ENFP']++; }
+            if (answers[36] === 'yes') { 
+                specScores['INFJ']++; specScores['ENFJ']++; 
+                specScores['ISFJ']++; specScores['ESFJ']++; 
+            }
+            if (answers[37] === 'yes') { 
+                specScores['ISTJ']++; specScores['ISFJ']++; 
+                specScores['ESTJ']++; specScores['ESFJ']++; 
+            }
+            if (answers[38] === 'yes') { 
+                specScores['ESTP']++; specScores['ESFP']++; 
+                specScores['ENTP']++; specScores['ENFP']++; 
+            }
+            if (answers[39] === 'yes') { 
+                specScores['ISFJ']++; specScores['ESFJ']++; 
+                specScores['ISTJ']++; specScores['ESTJ']++; 
+            }
+
+            if (baseType in specScores) {
+                specScores[baseType] += 3;
+            }
+
+            let maxScore = -Infinity;
+            let bestType = 'INTJ';
+            for (let [type, score] of Object.entries(specScores)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestType = type;
+                }
+            }
+
+            if (maxScore <= 0) bestType = baseType;
+
+            return {
+                bestType,
+                scores: specScores,
+                raw: { I, E, N, S, T, F, J, P },
+                baseType
+            };
+        }
+
+        // ----- ОБНОВЛЕНИЕ ТЕПЛОВОЙ КАРТЫ -----
+        function updateHeatmap() {
+            const result = computeScores();
+            const scores = result.scores;
+            const maxPossible = 7;
+
+            typeOrder.forEach(type => {
+                const el = document.getElementById(`hm-${type}`);
+                if (!el) return;
+                let val = scores[type] || 0;
+                val = Math.min(val, maxPossible);
+                const percent = Math.min(100, (val / maxPossible) * 100);
+
+                const roleClass = typeData[type]?.roleClass || 'analyst';
+                let baseColor = '#7c3aed';
+                if (roleClass === 'diplomat') baseColor = '#10b981';
+                else if (roleClass === 'sentinel') baseColor = '#3b82f6';
+                else if (roleClass === 'explorer') baseColor = '#f59e0b';
+
+                const r = 255 - (255 - parseInt(baseColor.slice(1,3), 16)) * (percent / 100);
+                const g = 255 - (255 - parseInt(baseColor.slice(3,5), 16)) * (percent / 100);
+                const b = 255 - (255 - parseInt(baseColor.slice(5,7), 16)) * (percent / 100);
+                const bg = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+                el.style.backgroundColor = bg;
+                el.style.color = percent > 55 ? '#ffffff' : '#1a1a2e';
+            });
+        }
+
+        // ----- ВЫЧИСЛЕНИЕ И ОТОБРАЖЕНИЕ РЕЗУЛЬТАТА -----
+        function computeResult() {
+            const result = computeScores();
+            const type = result.bestType;
+            const data = typeData[type];
+
+            resultTypeEl.textContent = type;
+            if (data) {
+                resultRoleEl.textContent = `🎯 ${data.role} (${data.roleClass === 'analyst' ? 'Фиолетовый' : 
+                    data.roleClass === 'diplomat' ? 'Зелёный' : 
+                    data.roleClass === 'sentinel' ? 'Синий' : 'Жёлтый'})`;
+                resultDescEl.innerHTML = `<strong>${data.desc}</strong>`;
+            } else {
+                resultRoleEl.textContent = '';
+                resultDescEl.innerHTML = 'Тип не определён.';
+            }
+
+            const r = result.raw;
+            const detail = `I:${r.I} E:${r.E} | N:${r.N} S:${r.S} | T:${r.T} F:${r.F} | J:${r.J} P:${r.P}`;
+            resultDescEl.innerHTML += `<br/><span style="font-size:12px; opacity:0.6;">${detail}</span>`;
+        }
+
+        // ----- TOOLTIP: показываем при наведении на элемент с цветом -----
+        function setupTooltips() {
+            const items = document.querySelectorAll('.heatmap-item');
+            items.forEach(item => {
+                item.addEventListener('mouseenter', (e) => {
+                    const type = item.dataset.type;
+                    const data = typeData[type];
+                    if (!data) return;
+
+                    // Проверяем, есть ли у элемента цвет (не белый фон)
+                    const bg = window.getComputedStyle(item).backgroundColor;
+                    // Если фон белый или очень светлый — не показываем подсказку
+                    const rgb = bg.match(/\d+/g);
+                    if (rgb) {
+                        const r = parseInt(rgb[0]);
+                        const g = parseInt(rgb[1]);
+                        const b = parseInt(rgb[2]);
+                        // Если цвет близок к белому (все каналы > 240) — не показываем
+                        if (r > 240 && g > 240 && b > 240) {
+                            tooltip.classList.remove('visible');
+                            return;
+                        }
+                    }
+
+                    // Заполняем данные
+                    ttTitle.textContent = type;
+                    ttRole.textContent = `🎯 ${data.role}`;
+                    ttDesc.textContent = data.desc;
+                    ttStrong.innerHTML = `<strong>Сильные стороны:</strong> ${data.strong}`;
+                    ttWeak.innerHTML = `<strong>Слабые стороны:</strong> ${data.weak}`;
+                    ttTag.textContent = data.roleClass === 'analyst' ? 'Аналитик' :
+                                       data.roleClass === 'diplomat' ? 'Дипломат' :
+                                       data.roleClass === 'sentinel' ? 'Хранитель' : 'Искатель';
+                    ttTag.className = `tt-tag ${data.roleClass}`;
+
+                    // Позиционируем тултип относительно мыши
+                    const rect = item.getBoundingClientRect();
+                    const tooltipWidth = 280;
+                    let left = rect.left + rect.width / 2 - tooltipWidth / 2;
+                    let top = rect.bottom + 12;
+
+                    // Корректировка, чтобы не выходил за экран
+                    if (left < 10) left = 10;
+                    if (left + tooltipWidth > window.innerWidth - 10) {
+                        left = window.innerWidth - tooltipWidth - 10;
+                    }
+                    if (top + 280 > window.innerHeight - 10) {
+                        top = rect.top - 280 - 12;
+                    }
+
+                    tooltip.style.left = left + 'px';
+                    tooltip.style.top = top + 'px';
+                    tooltip.style.width = tooltipWidth + 'px';
+                    tooltip.classList.add('visible');
+                });
+
+                item.addEventListener('mouseleave', () => {
+                    tooltip.classList.remove('visible');
+                });
+            });
+        }
+
+        // ----- СБРОС -----
+        function resetAll() {
+            for (let i = 0; i < answers.length; i++) {
+                answers[i] = null;
+            }
+            document.querySelectorAll('input[type="radio"]').forEach(el => {
+                el.checked = false;
+            });
+            updateHeatmap();
+            resultTypeEl.textContent = '—';
+            resultRoleEl.textContent = '';
+            resultDescEl.innerHTML = 'Пройдите все вопросы, чтобы увидеть результат.';
+            tooltip.classList.remove('visible');
+        }
+
+        // ----- УПРАВЛЕНИЕ ПАНЕЛЬЮ -----
+        function togglePanel() {
+            panel.classList.toggle('hidden');
+        }
+
+        function closePanel() {
+            panel.classList.add('hidden');
+        }
+
+        // ----- ИНИЦИАЛИЗАЦИЯ -----
+        renderHeatmap();
+        renderQuestions();
+        updateHeatmap();
+        panel.classList.remove('hidden');
+
+        // Подключаем тултипы после рендера
+        setTimeout(setupTooltips, 50);
+
+        // События
+        toggleBtn.addEventListener('click', togglePanel);
+        closePanelBtn.addEventListener('click', closePanel);
+        document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+        // Скрываем тултип при прокрутке
+        window.addEventListener('scroll', () => {
+            tooltip.classList.remove('visible');
+        });
+
+        console.log('MBTI Полный опросник загружен. 40 вопросов, 16 типов. Tooltips с характеристиками добавлены.');
+    })();
+</script>
+</body>
+</html>
